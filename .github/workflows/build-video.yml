@@ -1,0 +1,37 @@
+name: Build Goku vs Meruem MP4
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Install Python dependency
+        run: python -m pip install --disable-pip-version-check Pillow
+      - name: Render animation frames
+        run: python render.py
+      - name: Encode MP4
+        run: |
+          ffmpeg -y -framerate 12 -i output/frame_%04d.png \
+            -c:v libx264 -preset veryfast -crf 19 \
+            -pix_fmt yuv420p -movflags +faststart \
+            GOKU-VS-MERUEM.mp4
+      - name: Upload MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOKU-VS-MERUEM-MP4
+          path: GOKU-VS-MERUEM.mp4
+          retention-days: 30
